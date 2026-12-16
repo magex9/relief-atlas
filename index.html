@@ -97,7 +97,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   </div>
   <button class="pill" id="flyBtn" aria-pressed="false">ISS flyby</button>
   <span class="sp"></span>
-  <button class="pill" id="panelBtn" aria-expanded="true">Controls</button>
+  <button class="pill" id="panelBtn" aria-expanded="false">Controls</button>
 </div>
 
 <style>
@@ -132,7 +132,7 @@ select{width:100%;min-height:44px;border-radius:10px;background:#1f3b5e;border:1
  #hint{bottom:auto;top:120px}
 }
 </style>
-<aside id="panel" aria-label="Map controls"></aside>
+<aside id="panel" class="hide" aria-label="Map controls"></aside>
 <div id="hint">Drag to pan · scroll or pinch to zoom · right-drag or two-finger twist to tilt</div>
 
 <script type="importmap">
@@ -156,7 +156,7 @@ const PRESETS={
  'Amber hologram':{frame:'holo',ocean:'#3b2414',low:'#7a4b28',high:'#f0c48a',glint:'#bcd6ff',coast:'#8fb8ff',city:'#cfe3ff',bg:'#160c05',atmo:'#ffb066',sat:0,light:0,glow:0.8,tilt:0,scan:0,grid:0.3,glintAmt:0.8,coastAmt:0.6,cityAmt:1.4,relief:1.4,nightDim:0.35},
  'ISS night':{frame:'iss',ocean:'#020611',low:'#0d1424',high:'#3a4762',glint:'#7d95c9',coast:'#24365e',city:'#ffc76e',bg:'#000000',atmo:'#4f8dff',sat:0.25,light:2,glow:1.0,tilt:0,scan:0,grid:0,glintAmt:0.35,coastAmt:0.35,cityAmt:1.8,relief:1.2,nightDim:0.22},
  'Day and night':{frame:'clean',ocean:'#0b2a4a',low:'#3f6b34',high:'#efe6d6',glint:'#ffffff',coast:'#8fd3ff',city:'#ffd68a',bg:'#000000',atmo:'#5aa0ff',sat:1,light:1,glow:0.7,tilt:0,scan:0,grid:0,glintAmt:0.25,coastAmt:0.15,cityAmt:1.6,relief:1.3,nightDim:0.18},
- 'Relief atlas':{frame:'atlas',ocean:'#12324f',low:'#5f8f4a',high:'#f5efe4',glint:'#ffffff',coast:'#9fd0f0',city:'#ffb347',bg:'#07131f',atmo:'#9cc7ff',sat:0,light:0,glow:0.3,tilt:0,scan:0,grid:0,glintAmt:0.2,coastAmt:0.5,cityAmt:0.6,relief:1.6,nightDim:0.4},
+ 'Relief atlas':{frame:'atlas',ocean:'#12324f',low:'#5f8f4a',high:'#f5efe4',glint:'#ffffff',coast:'#9fd0f0',city:'#ffd700',bg:'#07131f',atmo:'#9cc7ff',sat:0,light:0,glow:0.3,tilt:0,scan:0,grid:0,glintAmt:0.2,coastAmt:0.5,cityAmt:0.6,relief:1.6,nightDim:0.4},
  'Ice blue':{frame:'ice',ocean:'#06121f',low:'#173452',high:'#d9f1ff',glint:'#ffffff',coast:'#5fd0ff',city:'#ffe7a8',bg:'#02070d',atmo:'#5fd0ff',sat:0,light:0,glow:0.8,tilt:0,scan:0,grid:0.3,glintAmt:0.8,coastAmt:0.6,cityAmt:1.3,relief:1.5,nightDim:0.35}
 };
 const DEF={preset:'Relief atlas',exag:45,curve:1,az:315,alt:35,cityGamma:1.6,labels:false,stars:true,utc:new Date().getUTCHours()+new Date().getUTCMinutes()/60,doy:dayOfYear(),speed:90,flyAlt:420,pitch:22,noPoles:true,bgMatch:true,detail:(matchMedia('(pointer:coarse)').matches?512:1024),spin:false,...PRESETS['Relief atlas']};
@@ -352,12 +352,15 @@ ctl.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
 let mode=0,modeT=0,anim=null,camAnim=null,fly=null;
 
 const FLAT_MAXH=PI/2/.8;
+const OTTAWA=[45.42,-75.70];
 function flatMaxDist(){return FLAT_MAXH/Math.tan(20*D2R)}
 function flatView(tilted){
- /* fit the whole map, but never let it shrink below 80% of the screen height (pi/0.8 visible) */
- const a=camera.aspect,t=Math.tan(20*D2R),half=Math.min(Math.max(1.75,3.35/a),FLAT_MAXH)/t;
+ /* frame the land band, ~80N (Greenland) to ~58S (Cape Horn), to fill the screen height; skips the empty polar ocean. Sides scroll (wrap) left-right */
+ const d=tilted?2.28:3.41,tz=tilted?.19:-.19;
  const pol=tilted?42*D2R:0.0001;
- return {pos:new THREE.Vector3(0,Math.cos(pol)*half,Math.sin(pol)*half),tgt:new THREE.Vector3(0,0,tilted?.3:0)};
+ /* centre horizontally on Ottawa (45.42N, 75.70W) */
+ const ox=mode===1?eqE(OTTAWA[1]*D2R,OTTAWA[0]*D2R)[0]:OTTAWA[1]*D2R;
+ return {pos:new THREE.Vector3(ox,Math.cos(pol)*d,Math.sin(pol)*d+tz),tgt:new THREE.Vector3(ox,0,tz)};
 }
 function globeView(){const d=R*(camera.aspect<1?4.6:3.4);return {pos:new THREE.Vector3(0,d*.35,d*.94),tgt:new THREE.Vector3()}}
 function goView(v,ms=1200){camAnim={p0:camera.position.clone(),t0:ctl.target.clone(),p1:v.pos,t1:v.tgt,s:performance.now(),ms}}
@@ -511,7 +514,7 @@ $('#panel').addEventListener('click',e=>{
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode));
 $('#flyBtn').onclick=()=>fly?stopFly():startFly();
 $('#panelBtn').onclick=()=>{const h=$('#panel').classList.toggle('hide');$('#panelBtn').setAttribute('aria-expanded',!h)};
-if(innerWidth<700){$('#panel').classList.add('hide');$('#panelBtn').setAttribute('aria-expanded','false')}
+$('#panel').classList.add('hide');$('#panelBtn').setAttribute('aria-expanded','false');
 let hintT;function showHint(){$('#hint').style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>$('#hint').style.opacity=0,5000)}
 showHint();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&fly)stopFly()});
