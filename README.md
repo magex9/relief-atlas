@@ -2,6 +2,8 @@
 
 An interactive 3D world map in the browser, with exaggerated terrain, NASA night-time city lights and colors you can adjust.
 
+**Live demo:** https://magex9.github.io/relief-atlas/
+
 ## Features
 
 - **Three map shapes:** a 2:1 paper map, a true-area Equal Earth map and a globe. The map morphs smoothly from one to the next.

@@ -295,7 +295,7 @@ void main(){
   col=mix(base*uNightDim+city,base,dayF)+vec3(1.,.45,.15)*.18*exp(-sd*sd*120.)*(1.-land*.3);}
  else col=base*uNightDim+city;
  vec3 vd=normalize(cameraPosition-vW);
- float fr=pow(1.-max(dot(normalize(vN),vd),0.),3.5)*vG*smoothstep(1.2,1.7,length(cameraPosition)/1.75);
+ float fr=pow(clamp(1.-dot(normalize(vN),vd),0.,1.),3.5)*vG*smoothstep(1.2,1.7,length(cameraPosition)/1.75);
  col+=uAtmoC*fr*.9;
  gl_FragColor=vec4(col,1.);
 }`;
